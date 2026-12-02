@@ -5,7 +5,7 @@
 // ?seed=N fixes the track dressing and the rivals. ?shot=start|play|end (with &seed=N)
 // stages that scene instead of running the loop, paints it twice and sets
 // window.__shotReady for a screenshot.
-import { BEST_KEY, STEP } from './config.js';
+import { BEST_KEY, PLAYER, STEP } from './config.js';
 import { createRandom } from './random.js';
 import { buildTrack } from './track.js';
 import { createTraffic } from './traffic.js';
@@ -146,7 +146,7 @@ function runGame() {
     }
     handleEvents(events);
 
-    audio.setSpeed(race.state.speed / 12000, race.state.phase === PHASE_RACING);
+    audio.setSpeed(race.state.speed / PLAYER.maxSpeed, race.state.phase === PHASE_RACING);
     audio.setSkid(race.state.skidding && race.state.phase === PHASE_RACING);
     renderer.draw(race.state, screenFor(race.state.phase), best, control.steer);
   }

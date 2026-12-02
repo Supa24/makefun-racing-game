@@ -68,5 +68,3 @@ export function stageShot(name, race, track) {
   const over = race.state.phase === PHASE_RESULTS;
   return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: race.state.totalTime || 0 };
 }
-
-export { SCREEN_COUNTDOWN };

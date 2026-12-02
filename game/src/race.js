@@ -10,6 +10,7 @@ import { resetTraffic, stepTraffic } from './traffic.js';
 export const PHASE_TITLE = 'title';
 export const PHASE_COUNTDOWN = 'countdown';
 export const PHASE_RACING = 'racing';
+export const PHASE_PAUSED = 'paused';
 export const PHASE_RESULTS = 'results';
 
 export const EVENT_NONE = 0;
@@ -86,7 +87,6 @@ export function createRace(track, rivals) {
   }
 
   function stepRacing(steer, throttle, brake, dt) {
-    const segment = findSegment(track, state.z);
     const speedRatio = state.speed / PLAYER.maxSpeed;
     const playerSegment = findSegment(track, state.z + (state.speed * dt) / 2);
 
@@ -180,6 +180,8 @@ export function createRace(track, rivals) {
     if (state.phase === PHASE_RACING) {
       return stepRacing(input.steer, input.throttle, input.brake, dt);
     }
+    // Paused: the loop never steps a paused race, but never fall through either.
+    if (state.phase === PHASE_PAUSED) return EVENT_NONE;
     // Results: the world keeps rolling slowly behind the panel.
     if (input.confirm) reset();
     return EVENT_NONE;

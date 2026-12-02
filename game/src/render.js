@@ -308,8 +308,11 @@ export function createRenderer(canvas, track) {
     const suffix = pos === 1 ? 'st' : pos === 2 ? 'nd' : pos === 3 ? 'rd' : 'th';
     text(`${pos}${suffix}`, 28, 104, 52, pos === 1 ? PALETTE.accent : PALETTE.text, 'left');
     text('POSITION', 28, 124, 15, PALETTE.muted, 'left');
-    // Times, under the lap.
-    text(`LAP  ${formatTime(state.time - state.lapStart)}`, 28, 158, 18, PALETTE.text, 'left');
+    // Times, under the lap (after the finish, the last lap's time).
+    const lapShown = state.finished
+      ? state.lapTimes[state.lapTimes.length - 1]
+      : state.time - state.lapStart;
+    text(`LAP  ${formatTime(lapShown)}`, 28, 158, 18, PALETTE.text, 'left');
     text(`BEST ${formatTime(state.bestLap || best)}`, 28, 184, 18, PALETTE.muted, 'left');
     // Speed, big, bottom right.
     text(String(kmh), FIELD.width - 28, FIELD.height - 34, 84, PALETTE.text, 'right');
@@ -385,7 +388,7 @@ export function createRenderer(canvas, track) {
   }
 
   function drawPanel(title, lines, prompt, accent) {
-    const width = 640;
+    const width = 780;
     const height = 150 + lines.length * 34 + 70;
     const x = (FIELD.width - width) / 2;
     const y = (FIELD.height - height) / 2;
@@ -409,13 +412,16 @@ export function createRenderer(canvas, track) {
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
 
-    const position = state.z + (state.lap - 1) * track.trackLength;
     const baseSegment = findSegment(track, state.z);
     const basePercent = (state.z % SEGMENT_LENGTH) / SEGMENT_LENGTH;
     const playerSegment = findSegment(track, state.z + SEGMENT_LENGTH);
     const playerY = playerSegment.p1.world.y;
     const playerX = state.x * ROAD_WIDTH;
+    // The bends ahead drive the skyline's parallax; total them before painting the sky.
     let curveSum = 0;
+    for (let i = 0; i < DRAW_DISTANCE; i += 1) {
+      curveSum += track.segments[(baseSegment.index + i) % track.segments.length].curve;
+    }
     let maxY = FIELD.height;
     let x = 0;
     let dx = -(baseSegment.curve * basePercent);
@@ -433,7 +439,6 @@ export function createRenderer(canvas, track) {
       const zOffset = looped ? track.trackLength : 0;
       project(segment.p1, playerX - x, playerY + CAMERA_HEIGHT, state.z - zOffset);
       project(segment.p2, playerX - x - dx, playerY + CAMERA_HEIGHT, state.z - zOffset);
-      curveSum += segment.curve;
       x += dx;
       dx += segment.curve;
       if (
@@ -472,8 +477,8 @@ export function createRenderer(canvas, track) {
         'DUSKLIGHT HARBOUR GP',
         [
           'A sunset sprint around the container port — 3 laps, 7 rivals.',
-          'Steer with ← → or A D. Hold ↑ or W to accelerate, ↓ or S to brake.',
-          'Stay on the tarmac: the quayside gravel is slow. First to the gantry wins.',
+          'Steer ← → or A D · Accelerate ↑ or W · Brake ↓ or S.',
+          'Stay on the tarmac — the gravel is slow. First to the gantry wins.',
           best > 0 ? `Best total time ${formatTime(best)}` : 'No finish yet — set the first time.',
         ],
         'Press Space or click to race',
