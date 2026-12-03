@@ -8,6 +8,7 @@
 
 import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 
 // Where the staged entry lands. A directory passed on the command line wins,
@@ -20,12 +21,14 @@ function pickOutputDir(): string {
   return resolve(chosen);
 }
 
-// The caps the bounty gate hands to the dossier builder.
+// The caps the bounty gate hands to the dossier builder (reference/gate.json):
+// text_max_bytes shapes the bytes; the others refuse an entry that breaks them.
 const dossierCaps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
   game_max_files: 993,
   game_max_bytes: 50331648,
+  game_path_max_bytes: 1000,
 };
 
 // The trees an entry hands in, relative to the repo root.
@@ -69,7 +72,9 @@ function stageTree(repoRoot: string, outDir: string, tree: string): number {
 }
 
 function main(): void {
-  const repoRoot = process.cwd();
+  // Locate the repo relative to this file, not the working directory: the
+  // scorer may run the program from anywhere, and game/ lives next to main.ts.
+  const repoRoot = fileURLToPath(new URL('.', import.meta.url));
   const outDir = pickOutputDir();
   mkdirSync(outDir, { recursive: true });
 
